@@ -5,7 +5,7 @@ compatibility_date = "2026-11-29"
 [[d1_databases]]
 binding = "DB"
 database_name = "weibo-archive-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "e20a00a3-2187-4bcf-88fa-de607d14afc9"
 migrations_dir = "."
 
 [[r2_buckets]]
