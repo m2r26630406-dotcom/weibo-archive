@@ -1,0 +1,12 @@
+name = "weibo-archive"
+main = "src/index.js"
+compatibility_date = "2026-11-29"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "weibo-archive-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "ARCHIVE"
+bucket_name = "weibo-archive-files"
