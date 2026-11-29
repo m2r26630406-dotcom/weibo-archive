@@ -1,13 +1,9 @@
 name = "weibo-archive"
 main = "index.js"
 compatibility_date = "2026-11-29"
+migrations_dir = "."
 
 [[d1_databases]]
 binding = "DB"
 database_name = "weibo-archive-db"
 database_id = "e20a00a3-2187-4bcf-88fa-de607d14afc9"
-migrations_dir = "."
-
-[[r2_buckets]]
-binding = "ARCHIVE"
-bucket_name = "weibo-archive-files"

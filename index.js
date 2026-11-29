@@ -1,114 +1,56 @@
-const headers = {
-  "content-type": "application/json; charset=utf-8",
-  "cache-control": "no-store"
-};
-
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), { status, headers });
-}
-
-const page = `<!doctype html>
-<html lang="zh-Hant">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#171717">
-<title>微博備份中心</title>
-<style>
-:root{color-scheme:dark;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif}
-*{box-sizing:border-box}body{margin:0;background:#111;color:#f5f5f5}
-main{max-width:680px;margin:auto;padding:22px 16px 48px}
-h1{font-size:25px;margin:8px 0 4px}.muted{color:#aaa;font-size:14px}
-.panel{background:#1d1d1d;border:1px solid #333;border-radius:16px;padding:16px;margin-top:16px}
-.tabs{display:flex;gap:8px}.tabs button{flex:1}
-button,input{font:inherit;border-radius:11px;padding:13px;border:1px solid #444}
-button{background:#333;color:white;cursor:pointer}
-button.active,.primary{background:#f07835;border-color:#f07835;color:#171717;font-weight:700}
-input{width:100%;background:#111;color:white;margin:10px 0}
-label{display:flex;gap:10px;align-items:center;padding:8px 0;font-size:14px}
-input[type=checkbox]{width:auto;margin:0;accent-color:#f07835}
-.primary{width:100%;margin-top:12px}
-.notice{background:#292319;border:1px solid #6a4b26;padding:12px;border-radius:12px;color:#f1d5a8;font-size:13px;line-height:1.5}
-.job{border-top:1px solid #333;padding:12px 0}.status{color:#f1b77d;font-size:13px}
-</style>
-</head>
-<body><main>
-<div class="muted">WEIBO ARCHIVE · MOBILE</div>
-<h1>微博備份中心</h1>
-<div class="muted">博主與超話的批量備份管理</div>
-<section class="panel">
-<div class="tabs">
-<button id="blogger" class="active" onclick="setKind('blogger')">博主備份</button>
-<button id="topic" onclick="setKind('super_topic')">超話備份</button>
-</div>
-<label id="targetLabel" for="target">博主主頁網址或 UID</label>
-<input id="target" placeholder="輸入博主網址或 UID">
-<label><input type="checkbox" checked disabled>文章正文、日期及來源網址（資料來源支援後）</label>
-<label><input type="checkbox" checked disabled>公開顯示的 IP 屬地（若來源提供）</label>
-<label><input type="checkbox" checked disabled>圖片與影片（可取得的最高畫質）</label>
-<div class="notice">目前是部署測試版：可以建立備份任務紀錄，但尚未連接微博資料來源，因此不會假稱已開始抓取文章。私人內容、登入限制及平台存取限制不會被繞過。</div>
-<button class="primary" onclick="createJob()">建立備份任務</button>
-</section>
-<section class="panel">
-<h2 style="font-size:18px;margin:0 0 8px">備份任務</h2>
-<div id="jobs" class="muted">載入中…</div>
-</section>
-</main>
+const PAGE = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>微博備份整理庫</title><style>
+:root{color-scheme:dark;--bg:#10131b;--panel:#1a2030;--line:#30394d;--muted:#aab4c8;--accent:#8bb7ff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f3f5fa;font:15px system-ui,sans-serif}header{padding:20px 16px;background:#151b28;border-bottom:1px solid var(--line)}h1{font-size:21px;margin:0 0 6px}h2{font-size:17px;margin:0 0 12px}.muted,.hint{color:var(--muted);font-size:13px}main{max-width:900px;margin:auto;padding:14px;display:grid;gap:14px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}input,select,button{font:inherit;border-radius:9px;padding:11px;border:1px solid var(--line);background:#111724;color:#f3f5fa;min-width:0}input,select{width:100%}button{cursor:pointer;background:#273957}button:disabled{opacity:.4}.row,.tabs,.pager{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.tabs button{flex:1}.active{background:#36517b;border-color:#759bd3}.job{padding:11px;border:1px solid var(--line);border-radius:10px;margin-top:8px;cursor:pointer}.job.selected{border-color:var(--accent);background:#202c40}.post{padding:13px 0;border-bottom:1px solid var(--line)}.post h3{font-size:16px;margin:7px 0}.post p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}.meta{font-size:12px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}.checkline{display:flex;align-items:center;gap:8px}.checkline input{width:auto}.pager{margin-top:12px}.pager input{width:85px}.status{padding:9px;background:#20293a;border-radius:9px;color:var(--muted)}.hidden{display:none!important}@media(min-width:700px){main{grid-template-columns:290px 1fr;align-items:start}}
+</style></head><body><header><h1>微博備份整理庫</h1><div class="muted">任務紀錄與文章整理介面｜目前尚未連接微博抓取來源</div></header><main>
+<section class="panel"><h2>建立備份任務</h2><div class="tabs"><button id="blogTab" class="active">博主</button><button id="topicTab">超話</button></div><input id="target" placeholder="輸入博主名稱／網址或超話名稱" style="margin-top:10px"><button id="create" style="width:100%;margin-top:9px">建立任務紀錄</button><p class="hint">建立任務只會新增紀錄；目前尚未連接微博抓取，不能代表文章已下載。</p><h2 style="margin-top:20px">備份任務</h2><div id="jobs" class="muted">載入中…</div></section>
+<section class="panel"><div class="row"><h2 style="margin:0;flex:1">文章整理</h2><span id="jobLabel" class="muted">請先選擇任務</span></div><div id="controls" class="hidden"><div class="tabs" style="margin:12px 0"><button id="activeTab" class="active">文章列表</button><button id="trashTab">回收區</button></div><div class="row"><input id="search" placeholder="搜尋標題、正文或作者"><button id="searchBtn">搜尋</button></div><div class="row" style="margin-top:8px"><select id="sort"><option value="desc">最新在前</option><option value="asc">最舊在前</option></select><select id="pageSize"><option>20</option><option>50</option><option>100</option></select></div><div class="row" style="margin-top:9px"><button id="batchAction">將勾選文章移至回收區</button><button id="selectAll">選取本頁</button></div><div id="stats" class="hint" style="margin-top:10px"></div><div id="posts" style="margin-top:8px"></div><div class="pager"><button id="prev">上一頁</button><span id="pageInfo" class="muted">第 1 頁</span><button id="next">下一頁</button><span class="muted">跳至</span><input id="jump" type="number" min="1" value="1"><button id="jumpBtn">前往</button></div><div class="hint" style="margin-top:8px">每個任務會記住上次頁碼與每頁篇數。</div></div><div id="emptyHint" class="status" style="margin-top:12px">選擇左側任務後，這裡會顯示該任務已保存的文章。</div></section></main>
 <script>
-let kind='blogger';
-function setKind(k){
- kind=k;
- document.getElementById('blogger').classList.toggle('active',k==='blogger');
- document.getElementById('topic').classList.toggle('active',k==='super_topic');
- document.getElementById('targetLabel').textContent=k==='blogger'?'博主主頁網址或 UID':'超話名稱或網址';
- document.getElementById('target').placeholder=k==='blogger'?'輸入博主網址或 UID':'輸入超話名稱或網址';
-}
-async function loadJobs(){
- const box=document.getElementById('jobs');
- try{
-  const r=await fetch('/api/jobs'); const d=await r.json();
-  box.innerHTML=d.jobs.length?d.jobs.map(j=>`<div class="job"><b>${esc(j.target)}</b><div class="status">${j.kind==='blogger'?'博主':'超話'} · ${esc(j.status)} · 已保存 ${j.saved_count} · 失敗 ${j.failed_count}</div></div>`).join(''):'目前沒有備份任務';
- }catch(e){box.textContent='無法連接服務，請確認 D1 已設定。'}
-}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-async function createJob(){
- const target=document.getElementById('target').value.trim();
- if(!target){alert('請先輸入博主或超話名稱');return;}
- const r=await fetch('/api/jobs',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind,target})});
- const d=await r.json(); if(!r.ok){alert(d.error||'建立失敗');return;}
- document.getElementById('target').value=''; await loadJobs();
- alert('任務紀錄已建立。微博資料來源尚未接通，現在不會下載文章。');
-}
-loadJobs();
+const $=id=>document.getElementById(id);let kind='blogger',job=null,page=1,trash=false,selected=new Set(),jobs=[];const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(url,opts={}){let r=await fetch(url,{headers:{'Content-Type':'application/json'},...opts}),d=await r.json().catch(()=>({error:'無法讀取伺服器回應'}));if(!r.ok)throw Error(d.error||'請求失敗');return d}function msg(s){alert(s)}
+function setKind(k){kind=k;$('blogTab').classList.toggle('active',k==='blogger');$('topicTab').classList.toggle('active',k==='super_topic')}$('blogTab').onclick=()=>setKind('blogger');$('topicTab').onclick=()=>setKind('super_topic');
+async function loadJobs(){try{jobs=(await api('/api/jobs')).jobs||[];$('jobs').innerHTML=jobs.length?jobs.map(j=>`<div class="job ${job===j.id?'selected':''}" data-id="${esc(j.id)}"><b>${j.kind==='super_topic'?'超話':'博主'}：${esc(j.target)}</b><div class="meta"><span>${esc(j.status)}</span><span>已保存 ${j.saved_count||0}</span><span>失敗 ${j.failed_count||0}</span></div></div>`).join(''):'尚無任務紀錄';document.querySelectorAll('.job').forEach(e=>e.onclick=()=>choose(e.dataset.id))}catch(e){$('jobs').textContent=e.message}}
+async function choose(id){job=id;let j=jobs.find(x=>x.id===id);$('jobLabel').textContent=j?.target||'';$('controls').classList.remove('hidden');$('emptyHint').classList.add('hidden');page=Number(localStorage.getItem('weibo-page-'+id)||1);$('pageSize').value=localStorage.getItem('weibo-size-'+id)||'20';selected.clear();await loadJobs();await loadPosts()}
+$('create').onclick=async()=>{let target=$('target').value.trim();if(!target)return msg('請先輸入博主或超話名稱');try{await api('/api/jobs',{method:'POST',body:JSON.stringify({kind,target})});$('target').value='';await loadJobs();msg('任務紀錄已建立。提醒：目前尚未連接微博抓取來源。')}catch(e){msg(e.message)}};
+async function loadPosts(){if(!job)return;let size=Number($('pageSize').value),q=$('search').value.trim();localStorage.setItem('weibo-page-'+job,String(page));localStorage.setItem('weibo-size-'+job,String(size));let u=new URLSearchParams({job_id:job,page:String(page),page_size:String(size),q,sort:$('sort').value,trash:trash?'1':'0'});try{let d=await api('/api/posts?'+u),pages=Math.max(1,Math.ceil(d.total/size));if(page>pages){page=pages;return loadPosts()}$('pageInfo').textContent=`第 ${page} / ${pages} 頁`;$('jump').value=page;$('prev').disabled=page<=1;$('next').disabled=page>=pages;$('stats').textContent=`${trash?'回收區':'文章列表'}：共 ${d.total} 篇｜本頁 ${d.posts.length} 篇`;$('batchAction').textContent=trash?'永久刪除勾選文章':'將勾選文章移至回收區';$('posts').innerHTML=d.posts.length?d.posts.map(p=>`<article class="post"><label class="checkline"><input type="checkbox" data-id="${esc(p.id)}" ${selected.has(p.id)?'checked':''}>選取</label><h3>${esc(p.title||'(無標題)')}</h3><div class="meta"><span>${esc(p.author_name||'作者未知')}</span><span>${esc(p.published_at||'時間未知')}</span><span>${esc(p.ip_location||'')}</span></div><p>${esc((p.body||'').slice(0,1600))}${(p.body||'').length>1600?'…':''}</p>${p.source_url?`<a href="${esc(p.source_url)}" target="_blank" rel="noopener">開啟原始微博</a>`:''}</article>`).join(''):'<div class="status">目前沒有符合條件的文章。</div>';document.querySelectorAll('[data-id]').forEach(e=>{if(e.tagName==='INPUT')e.onchange=()=>e.checked?selected.add(e.dataset.id):selected.delete(e.dataset.id)})}catch(e){$('posts').textContent=e.message}}
+$('searchBtn').onclick=()=>{page=1;selected.clear();loadPosts()};$('search').onkeydown=e=>{if(e.key==='Enter')$('searchBtn').click()};$('sort').onchange=()=>{page=1;loadPosts()};$('pageSize').onchange=()=>{page=1;loadPosts()};$('prev').onclick=()=>{if(page>1){page--;loadPosts()}};$('next').onclick=()=>{page++;loadPosts()};$('jumpBtn').onclick=()=>{let n=Number($('jump').value);if(!Number.isInteger(n)||n<1)return msg('請輸入大於 0 的頁碼');page=n;loadPosts()};$('selectAll').onclick=()=>document.querySelectorAll('input[data-id]').forEach(e=>{e.checked=true;selected.add(e.dataset.id)});
+$('batchAction').onclick=async()=>{let ids=[...selected];if(!ids.length)return msg('請先勾選文章');if(!confirm(trash?'確定永久刪除選取文章？此操作無法還原。':'確定將選取文章移至回收區？'))return;try{await api('/api/posts/'+(trash?'permanent':'trash'),{method:'POST',body:JSON.stringify({job_id:job,ids})});selected.clear();await loadPosts();await loadJobs();msg(trash?'已永久刪除。':'已移至回收區。')}catch(e){msg(e.message)}};
+$('activeTab').onclick=()=>{trash=false;selected.clear();page=1;$('activeTab').classList.add('active');$('trashTab').classList.remove('active');loadPosts()};$('trashTab').onclick=()=>{trash=true;selected.clear();page=1;$('trashTab').classList.add('active');$('activeTab').classList.remove('active');loadPosts()};loadJobs();
 </script></body></html>`;
 
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    if (request.method === "GET" && url.pathname === "/") {
-      return new Response(page, { headers: { "content-type": "text/html; charset=utf-8" } });
-    }
-    if (!env.DB) return json({ error: "D1 database binding is not configured." }, 503);
-    if (url.pathname === "/api/jobs" && request.method === "GET") {
-      const { results } = await env.DB.prepare(
-        "SELECT id, kind, target, status, discovered_count, saved_count, failed_count, created_at FROM jobs ORDER BY created_at DESC LIMIT 100"
-      ).all();
-      return json({ jobs: results || [] });
-    }
-    if (url.pathname === "/api/jobs" && request.method === "POST") {
-      let body;
-      try { body = await request.json(); } catch { return json({ error: "Invalid JSON." }, 400); }
-      const kind = body.kind;
-      const target = String(body.target || "").trim().slice(0, 500);
-      if (!["blogger", "super_topic"].includes(kind) || !target) {
-        return json({ error: "請提供有效的備份類型與目標。" }, 400);
-      }
-      const id = crypto.randomUUID();
-      await env.DB.prepare(
-        "INSERT INTO jobs (id, kind, target, status) VALUES (?, ?, ?, 'waiting_for_source')"
-      ).bind(id, kind, target).run();
-      return json({ id, status: "waiting_for_source" }, 201);
-    }
-    return json({ error: "Not found." }, 404);
+const json = (data, status=200) => new Response(JSON.stringify(data), {status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
+export default { async fetch(request, env) {
+ const url=new URL(request.url);
+ if(request.method==="GET"&&url.pathname==="/") return new Response(PAGE,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+ if(!env.DB)return json({error:"D1 資料庫尚未綁定，請檢查 wrangler.toml。"},503);
+ try {
+  if(request.method==="GET"&&url.pathname==="/api/jobs"){
+   const r=await env.DB.prepare("SELECT id,kind,target,status,discovered_count,saved_count,failed_count,created_at FROM jobs ORDER BY created_at DESC LIMIT 100").all();
+   return json({jobs:r.results||[]});
   }
-};
+  if(request.method==="POST"&&url.pathname==="/api/jobs"){
+   const b=await request.json(),kind=b.kind,target=String(b.target||"").trim().slice(0,500);
+   if(!["blogger","super_topic"].includes(kind)||!target)return json({error:"任務類型或目標不正確。"},400);
+   const id=crypto.randomUUID();
+   await env.DB.prepare("INSERT INTO jobs (id,kind,target,status) VALUES (?,?,?,'waiting_for_source')").bind(id,kind,target).run();
+   return json({ok:true,id});
+  }
+  if(request.method==="GET"&&url.pathname==="/api/posts"){
+   const jobId=url.searchParams.get("job_id")||"",page=Math.max(1,Number(url.searchParams.get("page")||1)),size=Math.max(1,Math.min(100,Number(url.searchParams.get("page_size")||20))),q=(url.searchParams.get("q")||"").trim().slice(0,200),sort=url.searchParams.get("sort")==="asc"?"ASC":"DESC",trash=url.searchParams.get("trash")==="1";
+   if(!jobId)return json({error:"缺少 job_id。"},400);
+   const w=["job_id = ?",trash?"deleted_at IS NOT NULL":"deleted_at IS NULL"],b=[jobId];
+   if(q){w.push("(COALESCE(title,'') LIKE ? OR COALESCE(body,'') LIKE ? OR COALESCE(author_name,'') LIKE ?)");const t="%"+q+"%";b.push(t,t,t)}
+   const clause=w.join(" AND "),c=await env.DB.prepare(`SELECT COUNT(*) AS total FROM posts WHERE ${clause}`).bind(...b).first(),total=Number(c?.total||0);
+   const r=await env.DB.prepare(`SELECT id,author_name,title,body,published_at,ip_location,source_url,media_json FROM posts WHERE ${clause} ORDER BY published_at ${sort},id ${sort} LIMIT ? OFFSET ?`).bind(...b,size,(page-1)*size).all();
+   return json({total,page,page_size:size,posts:r.results||[]});
+  }
+  if(request.method==="POST"&&["/api/posts/trash","/api/posts/restore","/api/posts/permanent"].includes(url.pathname)){
+   const b=await request.json(),jobId=String(b.job_id||""),ids=Array.isArray(b.ids)?[...new Set(b.ids.map(String).filter(Boolean))].slice(0,100):[];
+   if(!jobId||!ids.length)return json({error:"請提供任務及文章 ID。"},400);
+   const marks=ids.map(()=>"?").join(",");
+   if(url.pathname.endsWith("/trash"))await env.DB.prepare(`UPDATE posts SET deleted_at=CURRENT_TIMESTAMP WHERE job_id=? AND id IN (${marks}) AND deleted_at IS NULL`).bind(jobId,...ids).run();
+   else if(url.pathname.endsWith("/restore"))await env.DB.prepare(`UPDATE posts SET deleted_at=NULL WHERE job_id=? AND id IN (${marks}) AND deleted_at IS NOT NULL`).bind(jobId,...ids).run();
+   else await env.DB.prepare(`DELETE FROM posts WHERE job_id=? AND id IN (${marks}) AND deleted_at IS NOT NULL`).bind(jobId,...ids).run();
+   return json({ok:true});
+  }
+  return json({error:"找不到這個 API 路徑。"},404);
+ } catch(e){return json({error:e?.message||"伺服器發生錯誤。"},500)}
+}};
